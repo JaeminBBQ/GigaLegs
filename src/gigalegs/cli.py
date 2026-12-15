@@ -102,6 +102,25 @@ def cmd_forgive_week(args: argparse.Namespace) -> None:
         )
 
 
+def cmd_floor(args: argparse.Namespace) -> None:
+    from datetime import date
+
+    from . import missions as M
+    from . import services as S
+    from .db import LOCAL_USER_ID, get_sessionmaker
+
+    _migrate()
+    d = date.fromisoformat(args.date) if args.date else S.today()
+    with get_sessionmaker()() as db:
+        S.ensure_user(db, LOCAL_USER_ID)
+        try:
+            xp = M.log_floor(db, LOCAL_USER_ID, d, args.option, args.note or "")
+        except ValueError as e:
+            sys.exit(str(e))
+        st = M.streak(db, LOCAL_USER_ID, S.today())
+    print(f"Floor logged for {d}: +{xp} XP. Streak {st.days} days, {st.freezes} freeze(s).")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="gigalegs")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -119,7 +138,7 @@ def main() -> None:
     lg.add_argument("text")
     lg.add_argument("--save", action="store_true")
     lg.set_defaults(fn=cmd_log)
-    ex = sub.add_parser("export", help="write data/logs/*.jsonl for Claude")
+    ex = sub.add_parser("export", help="write data/logs/*.jsonl for the coach agent")
     ex.add_argument("--out")
     ex.set_defaults(fn=cmd_export)
     fw = sub.add_parser(
@@ -127,6 +146,11 @@ def main() -> None:
     )
     fw.add_argument("week", type=int)
     fw.set_defaults(fn=cmd_forgive_week)
+    fl = sub.add_parser("floor", help="log a floor day (walk|spin|circuit|mobility|active)")
+    fl.add_argument("option")
+    fl.add_argument("--date", help="YYYY-MM-DD, default today")
+    fl.add_argument("--note", help="what you did (required for 'active')")
+    fl.set_defaults(fn=cmd_floor)
     m = sub.add_parser("migrate", help="apply DB migrations")
     m.set_defaults(fn=lambda a: _migrate())
     args = ap.parse_args()

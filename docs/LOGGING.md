@@ -2,10 +2,10 @@
 
 Three ways in, one database (`data/gigalegs.db`):
 1. **The web app** (`uv run gigalegs serve`): tap through the day's sets on Today, or use the **Quick log** box.
-2. **Message Claude** in chat. Claude saves it with `uv run gigalegs log "<text>" --save`.
+2. **Message the coach agent** (Claude or Codex) in chat. It saves it with `docker exec gigalegs-gigalegs-1 /app/.venv/bin/gigalegs log "<text>" --save` (inside the container; never on the host while it runs, see AGENTS.md).
 3. **Terminal:** the same `gigalegs log` command.
 
-The Quick log box, the CLI, and Claude all read the shorthand below (parser: `engine/shorthand.py`).
+The Quick log box, the CLI, and the agent all read the shorthand below (parser: `engine/shorthand.py`).
 
 **Free-form is always fine** ("did the squats at 100 for 2 sets of 7, felt easy, RDLs a bit harder"). The shorthand below is just faster to type on a phone and unambiguous.
 
@@ -27,7 +27,7 @@ Everything in `[]` is optional:
 
 **Flags**, on the same line as a set:
 - `!form`: form broke down on that set (it doesn't count toward progression).
-- `!pain <where>`: pain on that set, e.g. `!pain left knee`. Claude follows up.
+- `!pain <where>`: pain on that set, e.g. `!pain left knee`. The agent follows up.
 - `amrap`: the set was as many reps as possible.
 
 **Exercise aliases:**
@@ -43,7 +43,7 @@ Everything in `[]` is optional:
 | `bext` / `pbext` | back extension / paused back extension |
 | `plank` / `splank` / `hipdrop` | plank / side plank / side plank hip drop |
 
-Any other name is fine; Claude maps it.
+Any other name is fine; the agent maps it.
 
 ### Ride
 ```
@@ -73,12 +73,11 @@ sore 3
 bw 180.6
 ```
 
-## What Claude does with a log message
+## What the agent does with a log message
 1. Converts it to shorthand and saves it via `gigalegs log --save`, which fills in phase, week, and day from the queue. For coaching, `gigalegs export` writes `data/logs/*.jsonl`.
 2. Replies with a compact table, **prescribed vs. done**. It flags any set over the RPE cap, missed reps, `!form`, or `!pain`.
 3. States what it means, using METHODOLOGY:
-   - The on-ramp gate status ("next week: B if soreness ≤ 5 on Wednesday").
    - Progression decisions per lift.
    - XP earned (computed by the engine).
-4. If something was misparsed, Claude fixes it (an edit/delete button in History is T018).
-5. Once a week (T008), Claude writes a check-in to `data/checkins/`.
+4. If something was misparsed, the agent fixes it (or use edit/delete in History).
+5. Once a week (T008), the agent writes a check-in to `data/checkins/`.

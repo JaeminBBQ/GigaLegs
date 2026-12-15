@@ -113,6 +113,7 @@ def today_page(request: Request, db: Db = Depends(get_db), uid: int = Depends(cu
         uid,
         v=view,
         d=d,
+        gym_draft_user=uid,
         recent=S.history(db, uid, days=3),
         last=M.last_week_recap(db, uid, d),
     )
@@ -122,11 +123,12 @@ def today_page(request: Request, db: Db = Depends(get_db), uid: int = Depends(cu
 def floor_log(
     option: str = Form(...),
     day: str = Form(""),
+    note: str = Form(""),
     db: Db = Depends(get_db),
     uid: int = Depends(current_user),
 ):
     try:
-        M.log_floor(db, uid, _date(day), option)
+        M.log_floor(db, uid, _date(day), option, note)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     return RedirectResponse("/", status_code=303)
@@ -157,8 +159,34 @@ def do_page(
     if slot.kind == "gym":
         overrides = {k[4:]: v for k, v in request.query_params.items() if k.startswith("opt_")}
         targets = M.gym_targets(db, uid, st.week, slot.template, overrides)
-        return render(request, "gym.html", db, uid, targets=targets, **ctx)
+        return render(request, "gym.html", db, uid, targets=targets, gym_draft_user=uid, **ctx)
     return render(request, "cardio.html", db, uid, sport=slot.kind, **ctx)
+
+
+@app.get("/do/{slot_key}/gym/{exercise_slot}", response_class=HTMLResponse)
+def gym_exercise(
+    request: Request,
+    slot_key: str,
+    exercise_slot: str,
+    day: date,
+    option: str,
+    db: Db = Depends(get_db),
+    uid: int = Depends(current_user),
+):
+    st, slot = _slot_or_404(db, uid, day, slot_key)
+    if slot.kind != "gym":
+        raise HTTPException(404, "No such gym session")
+    targets = M.gym_targets(
+        db, uid, st.week, slot.template, {exercise_slot: option}, exercise_slot=exercise_slot
+    )
+    if not targets or option not in targets[0].options:
+        raise HTTPException(404, "No such exercise option")
+    return templates.TemplateResponse(
+        request,
+        "_gym_exercise.html",
+        {"t": targets[0], "push_text": M.get_season().push.get("gym", "") if slot.push else ""},
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.post("/do/{slot_key}/cardio")
@@ -227,7 +255,7 @@ async def do_gym(
                     timed=M.hold_range(t, option) is not None,
                 )
             )
-    M.log_gym(
+    sid = M.log_gym(
         db,
         uid,
         d,
@@ -237,8 +265,10 @@ async def do_gym(
         (form.get("pain") or "").strip() or None,
         (form.get("note") or "").strip(),
     )
-    sid = M.latest_session_id(db, uid)
-    return RedirectResponse(f"/gym/saved/{sid}", status_code=303)
+    url = f"/gym/saved/{sid}"
+    if request.headers.get("accept") == "application/json":
+        return JSONResponse({"url": url})
+    return RedirectResponse(url, status_code=303)
 
 
 @app.get("/gym/saved/{session_id}", response_class=HTMLResponse)

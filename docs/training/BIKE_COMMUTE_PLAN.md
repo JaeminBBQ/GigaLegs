@@ -8,7 +8,7 @@
 - **Recommended path (D18):** Sparks Blvd (bike lanes on the north half) → cross I-80 → **Erica Greif Memorial Bikeway**, a separated path running alongside Veterans Pkwy for about 4 mi → South Meadows Pkwy (bike lanes) → work.
   - **Use the bikeway, not the Veterans roadway.** OpenStreetMap shows the roadway as 55 mph and 3 lanes with no bike lane where the path runs beside it. The last ~1 mi on Veterans before South Meadows Pkwy has no path or tagged lane (to verify on the recon ride).
   - **Sparks Blvd has an on-road bike lane the whole way** once you leave the neighborhood. The athlete checked this on Street View (2026-10-04); OSM was missing tags on the southern part. The care point is the **I-80 interchange**: cars crossing the bike lane to reach the on-ramps. Look over your shoulder, signal, and cross the ramp lanes at a right angle; don't ride the merge.
-  - OSM data is incomplete in places (about 2.5 mi of the route had no tags), so the weekend recon ride is the final word. Note anything that feels sketchy, and Claude will re-route around it.
+  - OSM data is incomplete in places (about 2.5 mi of the route had no tags), so the weekend recon ride is the final word. Note anything that feels sketchy, and the coach will re-route around it.
 - **Distance:** **~16–17 mi one way, ~33 mi round trip** (depending on the exact path). At an easy pace that's roughly 70–90 min in and 80–100 min home.
 - **Elevation:** ~230 ft of climbing inbound and **~615 ft homebound**. The profile is lopsided:
   - Inbound: a fast descent of ~370 ft in the first ~1.7 mi (cold in winter mornings; dress for wind chill and check your brakes), then nearly flat.

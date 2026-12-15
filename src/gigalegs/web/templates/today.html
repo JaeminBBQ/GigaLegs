@@ -13,6 +13,11 @@
   {% if st.week.note %}<p><small>{{ st.week.note }}</small></p>{% endif %}
 </section>
 
+<section class="card" id="gym-drafts" data-user="{{ gym_draft_user }}" hidden>
+  <div class="kicker">Unfinished gym workouts</div>
+  <ul class="reasons"></ul>
+</section>
+
 {% if last %}
 <section class="card">
   <div class="kicker">Last week · {{ last.week.label }}</div>
@@ -43,13 +48,20 @@
 <section class="card">
   <div class="kicker">Bad day? The floor keeps your streak · +30 XP</div>
   <div class="grid2" style="margin-top:8px">
-    {% for f in v.floor_menu %}
+    {% for f in v.floor_menu if not f.note %}
     <form method="post" action="/floor">
       <input type="hidden" name="option" value="{{ f.key }}">
       <button class="btn ghost block" title="{{ f.detail or f.name }}">{{ f.name }}</button>
     </form>
     {% endfor %}
   </div>
+  {% for f in v.floor_menu if f.note %}
+  <form method="post" action="/floor" style="display:flex;gap:8px;margin-top:8px">
+    <input type="hidden" name="option" value="{{ f.key }}">
+    <input name="note" required maxlength="80" placeholder="Other activity, 20+ min: what?" title="{{ f.detail }}" style="flex:1;min-width:0">
+    <button class="btn ghost">Log</button>
+  </form>
+  {% endfor %}
   <p><small>Circuit: 3 rounds of 10 push-ups, 15 bodyweight squats, 10 glute bridges, 30 s plank. A floor doesn't skip anything: the week's sessions wait for you.</small></p>
 </section>
 
@@ -62,7 +74,7 @@
 
 <section class="card">
   <div class="kicker">This week · {{ st.done|length }}/{{ st.slots|length }} done{% if st.pushes_used %} · {{ st.pushes_used }} push{{ 'es' if st.pushes_used != 1 }}{% endif %}</div>
-  {% if st.taper_risk %}<div class="notice">You're {{ st.taper_risk }} weeks behind on runs with the half coming up. From Week {{ lag_run_until + 1 }} the taper follows the calendar, which would be too big a jump from what you've run. Tell Claude so the half plan can be redone (a shorter long run or a run/walk race).</div>{% endif %}
+  {% if st.taper_risk %}<div class="notice">You're {{ st.taper_risk }} weeks behind on runs with the half coming up. From Week {{ lag_run_until + 1 }} the taper follows the calendar, which would be too big a jump from what you've run. Tell the coach so the half plan can be redone (a shorter long run or a run/walk race).</div>{% endif %}
   {% if st.run_level != st.week.week %}{% set n = st.run_missed|length %}<div class="notice">Runs are at Week {{ st.run_level }}'s level, {{ st.week.week - st.run_level }} week{{ 's' if st.week.week - st.run_level != 1 }} behind the calendar. Runs move up only after a week with 2+ runs (≤10% growth), and Week{{ 's' if n != 1 }} {{ st.run_missed|join(', ') }} {{ 'was' if n == 1 else 'were' }} short. Each full week from here still moves you up one; the calendar takes over at Week {{ lag_run_until + 1 }}.</div>{% endif %}
   {% if st.ride_level != st.week.week %}{% set n = st.ride_missed|length %}<div class="notice">The long ride is at Week {{ st.ride_level }}'s length, {{ st.week.week - st.ride_level }} week{{ 's' if st.week.week - st.ride_level != 1 }} behind the calendar: it moves up only after a week with the long ride, and Week{{ 's' if n != 1 }} {{ st.ride_missed|join(', ') }} didn't have one. The calendar takes over at Week {{ lag_ride_until + 1 }}.</div>{% endif %}
   <ul class="checks">
@@ -85,3 +97,4 @@
 </section>
 {% endif %}
 {% endblock %}
+{% block scripts %}<script src="/static/gym.js" defer></script>{% endblock %}

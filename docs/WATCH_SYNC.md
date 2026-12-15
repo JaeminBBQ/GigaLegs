@@ -2,7 +2,7 @@
 
 > **Status: deferred (D19).** Logging is manual for now (`docs/LOGGING.md`). This design is kept for later; don't build it until the board says so.
 
-The athlete starts an Apple Watch workout before every lift and ride. A small native iOS app, **GigaLegs Sync**, reads those workouts (plus bodyweight and sleep) from HealthKit and POSTs them to the GigaLegs server. The server attaches them to lifting sessions and turns cycling workouts into rides. This contract is owned by Claude; both sides implement exactly this (D11, D12).
+The athlete starts an Apple Watch workout before every lift and ride. A small native iOS app, **GigaLegs Sync**, reads those workouts (plus bodyweight and sleep) from HealthKit and POSTs them to the GigaLegs server. The server attaches them to lifting sessions and turns cycling workouts into rides. This contract is owned by the builder agent (Claude at the time; D12); both sides implement exactly this (D11, D12).
 
 ```
 Apple Watch ──(Apple's own sync)──▶ iPhone Health ──HealthKit──▶ GigaLegs Sync (iOS)

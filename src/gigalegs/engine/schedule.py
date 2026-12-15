@@ -70,7 +70,7 @@ def recommend(ctx: DayContext) -> Recommendation:
         return Recommendation(
             "recovery",
             "Recovery: walk or mobility, 20-30 min",
-            ["You flagged pain in the last 3 days. Let it settle, and tell Claude where it hurts."],
+            ["You flagged pain in the last 3 days. Let it settle, and tell the coach where it hurts."],
             ["Rest"],
         )
     if ctx.sleep is not None and ctx.energy is not None and ctx.sleep <= 3 and ctx.energy <= 3:

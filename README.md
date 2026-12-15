@@ -11,10 +11,10 @@ uv run gigalegs serve          # prints a URL for your phone (same Wi-Fi)
 On iPhone: open the printed URL in Safari → Share → Add to Home Screen.
 
 Other commands: `uv run gigalegs log "<shorthand>" --save` (log from the terminal),
-`uv run gigalegs export` (write `data/logs/*.jsonl` for Claude), `uv run pytest`, `uv run ruff check .`.
+`uv run gigalegs export` (write `data/logs/*.jsonl` for the coach agent), `uv run pytest`, `uv run ruff check .`.
 
 Private files (gitignored): `program/private/` (the purchased program), `athlete/` (profile, route),
 `data/gigalegs.db` (your logs).
 
-- Claude builds and coaches: `CLAUDE.md`
+- The agent (Claude Code or Codex) builds and coaches: `AGENTS.md` (`CLAUDE.md` imports it)
 - Product and training docs: `docs/` · Work in flight: `handoffs/BOARD.md`, `handoffs/HUMAN.md`

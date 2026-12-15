@@ -1,6 +1,6 @@
 # Training Methodology (v2, D27–D31)
 
-This is the rulebook the rules engine implements and Claude (coach) enforces. Changing a rule = user approval + edit this file + an entry in `docs/DECISIONS.md`. The calendar (weeks, distances, dates) lives in `SEASON_PLAN.md`. v1 (the purchased deadlift program + on-ramp) is in git history up to commit `591b2e2`; the on-ramp doc is in `archive/`.
+This is the rulebook the rules engine implements and the coach agent (Claude or Codex) enforces. Changing a rule = user approval + edit this file + an entry in `docs/DECISIONS.md`. The calendar (weeks, distances, dates) lives in `SEASON_PLAN.md`. v1 (the purchased deadlift program + on-ramp) is in git history up to commit `591b2e2`; the on-ramp doc is in `archive/`.
 
 ## 1. Goals and priorities
 1. **Show up every day.** Consistency is the main problem to solve, so every day has a short option that counts (§2).
@@ -21,6 +21,7 @@ The engine offers one **mission** per day with three levels. Any time of day cou
 - 20-min easy spin (gym bike or outside)
 - **Floor circuit** (~12 min, no equipment): 3 rounds of 10 push-ups (incline or knees is fine), 15 bodyweight squats, 10 glute bridges, 30 s plank. Rest as needed.
 - 15 min of mobility (hips, calves, thoracic spine, hamstrings).
+- **Other activity, 20+ min** (D40): real movement outside the plan, such as a hike, snowboarding, shoveling snow, or car/yard work. Say what it was. It earns floor credit only: no checklist slot, no extra XP, however big it was. After a hard one (a full day on the mountain), the next day is easy or a floor, not Gym A.
 
 A floor day doesn't drop the planned session: the session queue just waits (§3).
 
@@ -68,6 +69,7 @@ Each line is a **slot**: pick any listed option (variety keeps it fun) and stick
 **Gym A, leg emphasis**
 | Slot | Options | Sets × reps |
 |---|---|---|
+| Heavy hinge (first, D41) | deadlift*, trap-bar deadlift | 2 × 3–5 |
 | Squat pattern | leg press*, hack squat, goblet squat, barbell squat | 3 × 8–12 |
 | Horizontal press | DB bench*, machine chest press, push-ups | 3 × 8–12 |
 | Vertical pull | lat pulldown*, pull-ups, assisted pull-ups | 3 × 8–12 |
@@ -91,13 +93,15 @@ Each line is a **slot**: pick any listed option (variety keeps it fun) and stick
 - **From Week 3:** leg exercises cap RPE 8; upper-body exercises target RPE 8–9.
 - RPE 10 only on the last set of an upper-body isolation exercise, and only as a push add-on.
 
+The heavy hinge goes first in Gym A, on fresh legs, after warm-up sets of your choice (warm-ups aren't logged as working sets). It uses the leg rules: cap RPE 8 (2+ reps left, never a max or grinder), −1 set on down weeks, 1 set at RPE 7 in Weeks 21–25. No heavy deadlifts outside Gym A; an extra heavy session isn't a floor.
+
 ### Double progression (engine)
 Per exercise, per session, using the sets logged at that exercise's working weight:
-1. **All sets hit the top of the rep range, at or under the cap, form OK** → add weight next time: +5 lb on upper-body, isolation, and dumbbell lifts (or the next dumbbell up), +10 lb on leg press, hack squat, and barbell lower-body lifts.
+1. **All sets hit the top of the rep range, at or under the cap, form OK** → add weight next time: +5 lb on upper-body, isolation, and dumbbell lifts (or the next dumbbell up), +10 lb on leg press, hack squat, and barbell lower-body lifts. Down, taper, recovery, and race weeks cannot earn a load increase or weight-increase XP. The same rule applies to leg exercises during Weeks 21–25. Carry the last working weight forward unless the usual reduction rule applies.
 2. **Reps inside the range** → same weight; aim for more reps.
 3. **Any set below the bottom of the range, form flagged, or over the cap** → same weight. Twice in a row → −10% and build back.
 4. **Pain on any set** → same weight next time, whatever the reps (D39).
-4. Swapping the option in a slot starts that exercise fresh (the first session sets the weight by feel).
+5. Swapping the option in a slot starts that exercise fresh (the first session sets the weight by feel).
 
 ### Running and lifting together
 - **Down weeks:** gym sets −1 per exercise.

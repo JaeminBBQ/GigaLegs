@@ -16,6 +16,7 @@ __pycache__/
 .DS_Store
 
 # private: personal data and paid program content (repo is public; D10)
+/export.zip
 athlete/
 data/logs/*.jsonl
 data/checkins/

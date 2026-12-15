@@ -1,6 +1,6 @@
 # Logs
 
-How to log (the shorthand you send Claude): `docs/LOGGING.md`. Files here are gitignored (private).
+How to log (the shorthand you send the coach agent): `docs/LOGGING.md`. Files here are gitignored (private).
 
 Source of truth for training history until the app exists (afterwards, the app exports here).
 One JSON object per line. Append only; fix mistakes by appending a correction with `"corrects": "<id>"`.

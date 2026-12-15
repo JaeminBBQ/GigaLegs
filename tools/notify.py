@@ -2,8 +2,12 @@
 """Send a Discord notification to the project owner.
 
 Usage:
-    python3 tools/notify.py --from claude --kind input "Need your OK on X"
+    python3 tools/notify.py --from claude --kind input "Need your OK on X"   # from Claude Code
+    python3 tools/notify.py --from codex --kind input "Need your OK on X"    # from Codex
     python3 tools/notify.py --hook          # Claude Code Notification hook (reads JSON on stdin)
+
+Automatic end-of-turn pings live outside the repo (Claude Code hooks in ~/.claude/settings.json,
+Codex `notify` in ~/.codex/config.toml). Agents still send explicit input/done/blocked pings.
 
 Kinds: input (your input is needed), done (task finished), blocked, info.
 Reads DISCORD_WEBHOOK_URL from the environment or .env. Never prints the URL.
@@ -24,7 +28,7 @@ KINDS = {
     "blocked": ("Blocked", 0xE74C3C),
     "info": ("Update", 0x3498DB),
 }
-AGENTS = {"claude": "Claude"}
+AGENTS = {"claude": "Claude", "codex": "Codex"}
 
 
 def webhook_url():
@@ -81,7 +85,7 @@ def from_hook():
     if ntype == "idle_prompt" or "waiting for your input" in message.lower():
         return  # agents send explicit done/input notifications instead
     send(
-        "agent", "input", f"{message or 'An agent needs your attention.'}\n(from Claude Code hook)"
+        "claude", "input", f"{message or 'An agent needs your attention.'}\n(from Claude Code hook)"
     )
 
 

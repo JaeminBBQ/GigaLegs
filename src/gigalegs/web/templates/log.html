@@ -3,7 +3,7 @@
 {% block main %}
 <section class="card">
   <div class="row"><h1 class="grow">Quick log</h1><a class="btn ghost small" href="/ride">Ride form</a></div>
-  <p><small>Type it like you'd text Claude. Preview checks it; Save logs it and gives XP.</small></p>
+  <p><small>Type it like you'd text your coach. Preview checks it; Save logs it and gives XP.</small></p>
   <form hx-post="/log/preview" hx-target="#preview" hx-trigger="input changed delay:600ms from:textarea, submit">
     <textarea name="text" id="text" spellcheck="false" autocapitalize="off" autocomplete="off"
       placeholder="lift&#10;ready 2 7 8&#10;psq 100x7x2 @5&#10;rdl 160x10x2 @6&#10;plank 60s x2&#10;&#10;ride 8.5mi 42min z2&#10;sore 3&#10;bw 180.6"></textarea>

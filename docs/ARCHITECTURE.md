@@ -25,7 +25,7 @@ tools/notify.py    Discord notifications
 ```
 
 ## Core principle: the engine is the authority on numbers
-Every prescribed weight, decision, and XP value comes from `engine/`. The web layer only displays and stores. The coach (Claude now, the in-app LLM later) calls engine functions and explains the results. It never computes loads itself.
+Every prescribed weight, decision, and XP value comes from `engine/`. The web layer only displays and stores. The coach (the Claude Code or Codex agent now, the in-app LLM later) calls engine functions and explains the results. It never computes loads itself.
 
 ## Program as data
 `program/private/deadlift-program.json` has weeks → days → exercises → sets, and each set has `{reps, weight_lb | percent_1rm | rpe}` plus `category` (`squat` / `deadlift` / `accessory`). The engine resolves it into pounds from the athlete's 1RMs. Phases wrap it: `onramp` (A/B/C) → `program` (weeks 1..N) → `deload` → `squat_block`.
@@ -52,7 +52,7 @@ Runs local-only for one person today, but every choice keeps a public hosted ver
 | `xp_events` | id, user_id, ts, source, amount, ref_id |
 | `badges` | user_id, key, earned_on |
 
-`data/logs/*.jsonl` (format in `data/logs/README.md`) is the import/export format. Before the app exists, the user can log there and Claude can coach from it.
+`data/logs/*.jsonl` (format in `data/logs/README.md`) is the import/export format. Before the app exists, the user can log there and the agent can coach from it.
 
 ## Wearables (Apple Watch + Oura): deferred (D19)
 Not being built now; logging is manual via chat (`docs/LOGGING.md`). The design below is kept for later.
@@ -73,5 +73,5 @@ Two inputs, one pipeline: **raw source records → pure merge in the engine → 
 Rides gain `primary_activity_id` (nullable; null = manual).
 
 ## Coach agent
-- **Phase 1 (now):** Claude reads JSONL logs, runs the weekly check-in per METHODOLOGY, and writes `data/checkins/YYYY-Www.md`.
+- **Phase 1 (now):** the agent (Claude Code or Codex, D42) reads JSONL logs, runs the weekly check-in per METHODOLOGY, and writes `data/checkins/YYYY-Www.md`.
 - **Phase 2 (T010):** a Coach page backed by the Claude API (default `claude-sonnet-5-5`, Haiku 4.5 for cheap summaries), with tools `get_recent_sessions`, `get_readiness_trend`, `preview_next_week` (engine), and `propose_rule_change` (writes a proposal and never applies it).

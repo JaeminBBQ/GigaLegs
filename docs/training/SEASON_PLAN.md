@@ -1,6 +1,6 @@
 # Season Plan 2026–27 (D28, D32)
 
-Rules are in `METHODOLOGY.md`; this file is the calendar. Week 1 starts **Mon Oct 26, 2026**. Weeks are checklists (METHODOLOGY §3): the dates show where a week *should* land; if one stretches, later weeks shift and Claude re-checks the race-week math at the weekly check-in.
+Rules are in `METHODOLOGY.md`; this file is the calendar. Week 1 starts **Mon Oct 26, 2026**. Weeks are checklists (METHODOLOGY §3): the dates show where a week *should* land; if one stretches, later weeks shift and the coach agent re-checks the race-week math at the weekly check-in.
 
 **Hybrid all season (D32):** running and riding build together from Week 1. Every normal week has 3 runs, **2 rides** (one easy, one long), and 3 gym sessions. The ride volume is where most of the aerobic building happens early, because cycling is low-impact and can grow faster than running safely can.
 
@@ -83,4 +83,4 @@ Runs drop to 2 easy/week (keeps the base for the fall marathon). Gym back to 3/w
 Event fueling (practice it on every long ride over 2 h): 30–60 g carbs per hour from the first hour, a bottle per hour, more in heat. Tahoe sits around 6,200 ft, a bit higher than home; just keep the effort conversational on climbs.
 
 ## After June 6
-1 easy week, then Claude writes the fall block (~18 weeks to mid-October): marathon build with riding kept at 2 rides/week.
+1 easy week, then the coach agent writes the fall block (~18 weeks to mid-October): marathon build with riding kept at 2 rides/week.

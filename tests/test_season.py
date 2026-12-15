@@ -117,6 +117,14 @@ def test_gym_caps_and_sets():
     assert SE.gym_sets(3, 22, None, lower=True) == 2
 
 
+def test_reduced_gym_volume_follows_the_exercise_and_plan_week(season):
+    for week in (8, 24, 26, 27):  # down, taper, race, recovery
+        assert SE.gym_volume_reduced(season.week(week), lower=False)
+    assert SE.gym_volume_reduced(season.week(22), lower=True)
+    assert not SE.gym_volume_reduced(season.week(22), lower=False)
+    assert not SE.gym_volume_reduced(season.week(9), lower=True)
+
+
 def test_daily_streak_and_freezes():
     d0 = date(2026, 11, 1)
     days = {d0 + timedelta(i) for i in range(3)}
@@ -227,6 +235,27 @@ def test_gym_option_switch_starts_fresh(c):
     page = c.get("/do/gym1?opt_squat_pattern=Hack%20squat").text
     assert "<option selected>Hack squat</option>" in page
     assert c.post("/do/gym1/gym", data={"squat_pattern_option": "Nope"}).status_code == 400
+
+
+def test_gym_exercise_fragment_uses_the_requested_workout_date(c):
+    url = "/do/gym1/gym/core"
+    params = {"day": "2026-11-19", "option": "Plank"}  # Week 4, a down week
+    response = c.get(url, params=params)
+    assert response.status_code == 200
+    assert 'data-slot="core"' in response.text
+    assert "1 × 30–60 s hold" in response.text
+    assert 'name="core_w1"' not in response.text
+    assert "<!doctype" not in response.text
+    assert response.text.count("data-slot=") == 1
+    assert c.get(url, params={**params, "option": "Nope"}).status_code == 404
+
+
+def test_gym_save_returns_confirmation_for_draft_logger(c):
+    response = c.post("/do/gym1/gym", headers={"Accept": "application/json"}, data=_gym_form())
+    assert response.status_code == 200
+    confirmation = c.get(response.json()["url"])
+    assert confirmation.status_code == 200
+    assert "Saved ·" in confirmation.text
 
 
 def test_delete_ride_removes_mission_and_xp(c):

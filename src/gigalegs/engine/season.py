@@ -5,13 +5,14 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 PEAK_GYM_WEEKS = range(21, 26)  # half peak + taper: legs -1 set, cap RPE 7
+REDUCED_GYM_SET_TAGS = ("down", "taper", "recovery")
 LAG_RUN_UNTIL = 23  # runs repeat a level you didn't finish; from the taper on, the calendar rules
 LAG_RIDE_UNTIL = 30
 MIN_RUNS_TO_ADVANCE = 2
 FREEZE_EVERY_DAYS = 14
 PAIN_MSG = (
     "You flagged pain in the last 3 days. Floor only (walk or mobility) until it's gone, "
-    "and tell Claude where it hurts."
+    "and tell the coach where it hurts."
 )
 MAX_FREEZES = 2
 
@@ -296,11 +297,20 @@ def gym_rpe_cap(week_no: int, lower: bool) -> float:
 
 def gym_sets(base: int, week_no: int, tag: str | None, lower: bool) -> int:
     n = base
-    if tag in ("down", "taper", "recovery"):
+    if tag in REDUCED_GYM_SET_TAGS:
         n -= 1
     if lower and week_no in PEAK_GYM_WEEKS:
         n -= 1
     return max(1, n)
+
+
+def gym_volume_reduced(week: Week, lower: bool) -> bool:
+    # Race weeks use a separate short template with fewer sets built in.
+    return (
+        week.tag in REDUCED_GYM_SET_TAGS
+        or week.tag == "race"
+        or (lower and week.week in PEAK_GYM_WEEKS)
+    )
 
 
 def session_result(sets: list[SetPerf], lo: int, hi: int, cap: float) -> str:
@@ -325,15 +335,19 @@ def _working_weight(sets: list[SetPerf]) -> float | None:
 
 
 def earned_increase(
-    sets: list[SetPerf], reps: tuple[int, int], cap: float, pain: bool = False
+    sets: list[SetPerf],
+    reps: tuple[int, int],
+    cap: float,
+    pain: bool = False,
+    *,
+    reduced_volume: bool = False,
 ) -> bool:
     """Did this session earn a weight increase next time (METHODOLOGY §5, rule 1)?
 
     True only when every working set hit the top of the range with RPE logged and at or
-    under the cap, form OK, on a loaded exercise, and no pain was reported. This is the
-    exact test `next_gym_weight` uses to add weight, so the XP and the load can't disagree.
+    under the cap on a regular-volume prescription, with load, clean form, and no pain.
     """
-    if pain or any(s.pain for s in sets) or _working_weight(sets) is None:
+    if reduced_volume or pain or any(s.pain for s in sets) or _working_weight(sets) is None:
         return False
     return session_result(sets, reps[0], reps[1], cap) == "top"
 
@@ -344,9 +358,12 @@ def next_gym_weight(
     cap: float,
     inc: float,
     timed: bool = False,
+    *,
+    reduced_volume: bool = False,
 ) -> tuple[float | None, str]:
     """history = previous sessions of this exercise, newest first.
 
+    reduced_volume: the latest workout used a reduced-set prescription.
     timed: reps are seconds held; progression is by time, never by load.
     """
     sessions = [h for h in history if any(s.reps is not None for s in h)]
@@ -364,8 +381,8 @@ def next_gym_weight(
     if w is None:
         return None, "Bodyweight: add reps, then make it harder"
     if any(s.pain for s in last):
-        return w, "Pain last time: same weight, and tell Claude if it lingers"
-    if earned_increase(last, reps, cap):
+        return w, "Pain last time: same weight, and tell the coach if it lingers"
+    if earned_increase(last, reps, cap, reduced_volume=reduced_volume):
         return w + inc, f"Hit {hi} on every set last time: +{inc:g} lb"
     if session_result(last, lo, hi, cap) == "fail":
         if len(sessions) > 1 and session_result(sessions[1], lo, hi, cap) == "fail":
@@ -374,6 +391,8 @@ def next_gym_weight(
                 new = round(w * 0.9 / 5) * 5
                 return float(new), "Missed twice at this weight: −10%, build back up"
         return w, "Same weight: aim for clean reps inside the range"
+    if reduced_volume:
+        return w, "Same weight: last workout had reduced sets"
     return w, f"Same weight: add reps until all sets hit {hi}"
 
 

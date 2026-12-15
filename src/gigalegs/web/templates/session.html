@@ -31,7 +31,7 @@
 
 <form class="card" method="post" action="/session/{{ sess.id }}/finish">
   <label for="note">Notes (optional)</label>
-  <textarea id="note" name="note" style="min-height:70px" placeholder="How did it feel? Anything to tell Claude?">{{ sess.note }}</textarea>
+  <textarea id="note" name="note" style="min-height:70px" placeholder="How did it feel? Anything to tell the coach?">{{ sess.note }}</textarea>
   <button class="btn block" style="margin-top:10px">Finish session</button>
 </form>
 <form method="post" action="/session/{{ sess.id }}/discard" onsubmit="return confirm('Discard this session? Logged sets will be deleted.')">

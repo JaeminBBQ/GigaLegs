@@ -195,3 +195,27 @@ def test_no_increase_xp_below_engine_target(c):
 def test_no_increase_xp_with_fewer_sets_than_planned(c):
     c.post("/do/gym1/gym", data=_form(reps=("12",), rpe=("7",)))
     assert _inc_events() == []
+
+
+def test_down_week_holds_the_weight_until_the_next_regular_workout(c):
+    down_week = "2026-12-14"
+    regular_week = "2026-12-21"
+    reduced = _form(reps=("12", "12"), rpe=("7", "7"), day=down_week)
+    saved = c.post("/do/gym2/gym", data=reduced)
+    assert saved.status_code == 200 and "Saved ·" in saved.text
+    assert "weight increase earned" not in saved.text
+    assert _inc_events() == []
+
+    for day, slot in ((down_week, "gym2"), (regular_week, "gym3")):
+        page = c.get(f"/do/{slot}", params={"day": day})
+        fragment = c.get(
+            f"/do/{slot}/gym/squat_pattern", params={"day": day, "option": "Leg press"}
+        )
+        for response in (page, fragment):
+            page = response.text
+            assert "200 lb" in page and "210 lb" not in page
+            assert "last workout had reduced sets" in page
+
+    c.post("/do/gym1/gym", data=_form(day=regular_week))
+    assert len(_inc_events()) == 1
+    assert "210 lb" in c.get("/do/gym3", params={"day": "2026-12-23"}).text

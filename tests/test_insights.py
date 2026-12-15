@@ -127,3 +127,22 @@ def test_lift_progress_ignores_the_starter_week(c):
 def test_insights_shows_the_daily_streak(c):
     _leg_press(TODAY, 200)
     assert "Daily streak" in c.get("/insights").text
+
+
+def test_other_activity_floor_needs_a_note_and_keeps_streak(c):
+    import pytest
+
+    from gigalegs import missions as M
+
+    with _db() as db:
+        with pytest.raises(ValueError):
+            M.log_floor(db, 1, date(2026, 11, 3), "active")
+        assert M.log_floor(db, 1, date(2026, 11, 3), "active", "changed 4 tires") > 0
+        M.log_floor(db, 1, date(2026, 11, 4), "walk")
+        st = M.streak(db, 1, date(2026, 11, 4))
+        titles = [m.title for m in M._missions(db, 1, date(2026, 11, 3), date(2026, 11, 3))]
+    assert st.days == 2
+    assert titles == ["Other activity, 20+ min: changed 4 tires"]
+    r = c.post("/floor", data={"option": "active", "note": "snowboarding", "day": "2026-11-05"})
+    assert r.status_code in (200, 303)
+    assert "Other activity, 20+ min: what?" in c.get("/").text

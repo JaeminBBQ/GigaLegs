@@ -1318,7 +1318,7 @@ def badge_catalog(db: Db, uid: int) -> list[dict]:
     ]
 
 
-# ---------- export for Claude (data/logs/*.jsonl) ----------
+# ---------- export for the coach agent (data/logs/*.jsonl) ----------
 
 
 def export_jsonl(db: Db, uid: int, out_dir: Path) -> dict[str, int]:

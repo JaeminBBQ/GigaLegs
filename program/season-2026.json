@@ -25,6 +25,21 @@
    "subtitle": "leg emphasis",
    "slots": [
     {
+     "key": "heavy_hinge",
+     "name": "Heavy hinge",
+     "options": [
+      "Deadlift",
+      "Trap-bar deadlift"
+     ],
+     "sets": 2,
+     "reps": [
+      3,
+      5
+     ],
+     "lower": true,
+     "inc": 10
+    },
+    {
      "key": "squat_pattern",
      "name": "Squat pattern",
      "options": [
@@ -316,6 +331,12 @@
    "key": "mobility",
    "name": "15 min mobility",
    "detail": "hips, calves, upper back, hamstrings"
+  },
+  {
+   "key": "active",
+   "name": "Other activity, 20+ min",
+   "detail": "real movement outside the plan (hike, snowboard, shoveling, car or yard work); say what",
+   "note": true
   }
  ],
  "push": {
@@ -3207,7 +3228,7 @@
    "label": "Week 33",
    "tag": "recovery",
    "phase": "After Tahoe",
-   "note": "Easy week. Claude writes the fall marathon block next.",
+   "note": "Easy week. The coach writes the fall marathon block next.",
    "slots": [
     {
      "key": "gym1",

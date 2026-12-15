@@ -288,24 +288,49 @@ class ExerciseTarget:
 
 
 def _exercise_history(
-    db: Db, uid: int, exercise: str, limit: int = 3, before: Session | None = None
-) -> list[list[SE.SetPerf]]:
-    """Newest-first sessions of one exercise; with `before`, only sessions logged before it."""
+    db: Db, uid: int, exercise: str, before: Session | None = None
+) -> list[tuple[date, list[SE.SetPerf]]]:
+    """Latest two sessions with reps or holds, optionally excluding `before` and later logs."""
     rows = db.execute(
         select(SetLog, Session.id, Session.date)
         .join(Session, SetLog.session_id == Session.id)
         .where(Session.user_id == uid, Session.phase == "season", SetLog.exercise == exercise)
         .order_by(Session.date.desc(), Session.id.desc(), SetLog.set_index)
     ).all()
-    out: dict[int, list[SE.SetPerf]] = {}
+    out: dict[tuple[date, int], list[SE.SetPerf]] = {}
     for s, sid, sdate in rows:
         if before is not None and (sdate, sid) >= (before.date, before.id):
             continue
         done = s.reps if s.reps is not None else s.seconds
-        out.setdefault(sid, []).append(
+        out.setdefault((sdate, sid), []).append(
             SE.SetPerf(s.weight_lb, done, s.rpe, s.form_ok, bool(s.pain))
         )
-    return list(out.values())[:limit]
+    completed = [
+        (day, sets) for (day, _), sets in out.items() if any(s.reps is not None for s in sets)
+    ]
+    return completed[:2]
+
+
+def _gym_weight_from_history(
+    season: SE.Season,
+    history: list[tuple[date, list[SE.SetPerf]]],
+    entry: dict,
+    reps: tuple[int, int],
+    cap: float,
+    *,
+    timed: bool = False,
+) -> tuple[float | None, str]:
+    reduced_volume = bool(history) and SE.gym_volume_reduced(
+        season.week_for(history[0][0]), entry["lower"]
+    )
+    return SE.next_gym_weight(
+        [sets for _, sets in history],
+        reps,
+        cap,
+        float(entry["inc"]),
+        timed=timed,
+        reduced_volume=reduced_volume,
+    )
 
 
 def _last_option(db: Db, uid: int, slot_key: str) -> str | None:
@@ -324,12 +349,20 @@ def hold_range(slot: dict, option: str) -> tuple[int, int] | None:
 
 
 def gym_targets(
-    db: Db, uid: int, week: SE.Week, template: str, overrides: dict[str, str] | None = None
+    db: Db,
+    uid: int,
+    week: SE.Week,
+    template: str,
+    overrides: dict[str, str] | None = None,
+    *,
+    exercise_slot: str | None = None,
 ) -> list[ExerciseTarget]:
     season = get_season()
     assert season is not None
     out = []
     for t in season.gym_templates[template]["slots"]:
+        if exercise_slot is not None and t["key"] != exercise_slot:
+            continue
         names = {slug(o): o for o in t["options"]}
         picked = (overrides or {}).get(t["key"])
         last = _last_option(db, uid, t["key"])
@@ -337,8 +370,8 @@ def gym_targets(
         cap = SE.gym_rpe_cap(week.week, t["lower"])
         hold = hold_range(t, option)
         reps = hold or (int(t["reps"][0]), int(t["reps"][1]))
-        weight, note = SE.next_gym_weight(
-            _exercise_history(db, uid, slug(option)), reps, cap, float(t["inc"]), timed=bool(hold)
+        weight, note = _gym_weight_from_history(
+            season, _exercise_history(db, uid, slug(option)), t, reps, cap, timed=bool(hold)
         )
         out.append(
             ExerciseTarget(
@@ -481,16 +514,21 @@ def _slot(db: Db, uid: int, d: date, slot_key: str | None) -> tuple[SE.Slot | No
     return slot, st.pushes_used
 
 
-def log_floor(db: Db, uid: int, d: date, option: str) -> int:
+def log_floor(db: Db, uid: int, d: date, option: str, note: str = "") -> int:
+    """Log a floor day. Options marked `note` (other activity, D40) need a short description."""
     season = get_season()
     assert season is not None
     item = next((f for f in season.floor_menu if f["key"] == option), None)
     if item is None:
         raise ValueError(f"unknown floor option {option!r}")
-    x = DayLog(user_id=uid, date=d, kind="floor", note=item["name"], created_at=utcnow())
+    note = note.strip()
+    if item.get("note") and not note:
+        raise ValueError(f"say what the activity was for {item['name']!r}")
+    title = f"{item['name']}: {note}"[:120] if note else item["name"]
+    x = DayLog(user_id=uid, date=d, kind="floor", note=title, created_at=utcnow())
     db.add(x)
     db.flush()
-    m = _add_mission(db, uid, d, None, "floor", "floor", item["name"], f"day-{x.id}", None)
+    m = _add_mission(db, uid, d, None, "floor", "floor", title, f"day-{x.id}", None)
     xp = _award(db, uid, d, m, None, 0)
     db.commit()
     return xp
@@ -547,44 +585,41 @@ class LoggedExercise:
     timed: bool = False  # the reps column holds seconds
 
 
-def _rep_range(m: Mission, exercise_slot: str) -> tuple[int, int] | None:
-    """The engine's rep range for one exercise slot of the gym template a mission used."""
-    season = get_season()
-    plan_slot = season.week(m.plan_week).slot(m.slot_key or "") if season else None
-    if plan_slot is None or plan_slot.template is None:
-        return None
-    tpl = season.gym_templates.get(plan_slot.template, {})
-    t = next((t for t in tpl.get("slots", []) if t["key"] == exercise_slot), None)
-    return (int(t["reps"][0]), int(t["reps"][1])) if t else None
-
-
-def _plan_entry(m: Mission, exercise_slot: str) -> tuple[SE.Week, dict] | None:
+def _plan_entry(season: SE.Season, m: Mission, exercise_slot: str) -> tuple[SE.Week, dict] | None:
     """The plan week and gym-template slot entry a mission's exercise came from."""
-    season = get_season()
-    plan_slot = season.week(m.plan_week).slot(m.slot_key or "") if season else None
+    week = season.week(m.plan_week)
+    plan_slot = week.slot(m.slot_key or "")
     if plan_slot is None or plan_slot.template is None:
         return None
     tpl = season.gym_templates.get(plan_slot.template, {})
     t = next((t for t in tpl.get("slots", []) if t["key"] == exercise_slot), None)
-    return (season.week(m.plan_week), t) if t else None
+    return (week, t) if t else None
 
 
-def _did_the_prescription(
-    db: Db, uid: int, sess: Session, m: Mission, exercise: str, sets: list[SetLog], cap: float
+def _earned_weight_increase(
+    db: Db, uid: int, sess: Session, season: SE.Season, m: Mission, sets: list[SetLog]
 ) -> bool:
-    """XP guard only (the load rule is untouched): the increase counts when the athlete
-    did the planned number of sets at or above the engine's target weight. Lifting under
-    the target or dropping sets must not farm the reward."""
-    entry = _plan_entry(m, sets[0].category or "")
-    if entry is None:
+    """Check double progression and the XP requirements for a planned exercise."""
+    entry = _plan_entry(season, m, sets[0].category or "")
+    caps = [s.rpe_cap for s in sets if s.rpe_cap is not None]
+    if entry is None or not caps:
         return False
     week, t = entry
+    cap = min(caps)
+    reps = (int(t["reps"][0]), int(t["reps"][1]))
+    if not SE.earned_increase(
+        [SE.SetPerf(s.weight_lb, s.reps, s.rpe, s.form_ok, bool(s.pain)) for s in sets],
+        reps,
+        cap,
+        pain=bool(m.pain),
+        reduced_volume=SE.gym_volume_reduced(week, t["lower"]),
+    ):
+        return False
     planned = SE.gym_sets(int(t["sets"]), week.week, week.tag, t["lower"])
     if sum(1 for s in sets if s.reps is not None) < planned:
         return False
-    reps = (int(t["reps"][0]), int(t["reps"][1]))
-    prior = _exercise_history(db, uid, exercise, before=sess)
-    target, _ = SE.next_gym_weight(prior, reps, cap, float(t["inc"]))
+    prior = _exercise_history(db, uid, sets[0].exercise, before=sess)
+    target, _ = _gym_weight_from_history(season, prior, t, reps, cap)
     if target is None:  # first time or bodyweight: nothing to compare against
         return True
     done = max((s.weight_lb for s in sets if s.reps is not None and s.weight_lb), default=None)
@@ -600,23 +635,16 @@ def sync_weight_increases(db: Db, uid: int, sess: Session) -> list[str]:
     edit; returns the exercises that earned it.
     """
     m = mission_for(db, uid, f"session-{sess.id}")
+    season = get_season()
     by_ex: dict[str, list[SetLog]] = {}
     for s in sorted(sess.sets, key=lambda s: s.set_index):
         by_ex.setdefault(s.exercise, []).append(s)
     earned = []
     for exercise, sets in by_ex.items():
-        reps = _rep_range(m, sets[0].category or "") if m is not None else None
-        caps = [s.rpe_cap for s in sets if s.rpe_cap is not None]
         ok = (
-            reps is not None
-            and bool(caps)  # unknown cap: never reward
-            and SE.earned_increase(
-                [SE.SetPerf(s.weight_lb, s.reps, s.rpe, s.form_ok) for s in sets],
-                reps,
-                min(caps),
-                pain=bool(m.pain or any(s.pain for s in sets)),
-            )
-            and _did_the_prescription(db, uid, sess, m, exercise, sets, min(caps))
+            m is not None
+            and season is not None
+            and _earned_weight_increase(db, uid, sess, season, m, sets)
         )
         ref = f"inc-{sess.id}-{exercise}"
         S._sync_xp_event(db, uid, S.WEIGHT_INCREASE_SOURCE, ref, X.WEIGHT_INCREASE if ok else 0)
@@ -652,6 +680,7 @@ def log_gym(
     pain: str | None,
     note: str,
 ) -> int:
+    """Save a gym session and return its ID."""
     slot, pushes = _slot(db, uid, d, slot_key)
     season = get_season()
     assert season is not None
@@ -670,7 +699,7 @@ def log_gym(
     )
     db.add(sess)
     db.flush()
-    xp = 0
+    session_id = sess.id
     for ex in exercises:
         for i, (w, reps, rpe) in enumerate(ex.sets, 1):
             if reps is None:
@@ -692,19 +721,19 @@ def log_gym(
             s.xp = X.set_xp(rpe, ex.form_ok, ex.rpe_cap) if slot is not None else 0
             db.add(s)
             db.flush()
-            xp += S.add_xp(db, uid, "set", s.xp, f"set-{s.id}")
+            S.add_xp(db, uid, "set", s.xp, f"set-{s.id}")
     if slot is not None:
         level = "push" if push and slot.push else "standard"
         m = _add_mission(db, uid, d, slot, "gym", level, slot.title, f"session-{sess.id}", pain)
-        xp += _award(db, uid, d, m, slot, pushes)
+        _award(db, uid, d, m, slot, pushes)
         db.flush()
         db.refresh(sess)
-        xp += X.WEIGHT_INCREASE * len(sync_weight_increases(db, uid, sess))
+        sync_weight_increases(db, uid, sess)
     else:
         _flag_pain(db, uid, d, pain)
     db.commit()
     S.award_badges(db, uid)
-    return xp
+    return session_id
 
 
 def drop_missions_for(db: Db, uid: int, ref: str) -> int:
